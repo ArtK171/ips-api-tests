@@ -1,8 +1,8 @@
-from src.api_client.models.get_status_responce import GetStatusResponce
+from src.api_client.models.get_status_response import GetStatusResponse
 
 
-def off_pump_status_response() -> GetStatusResponce:
-    return GetStatusResponce(
+def off_pump_status_response() -> GetStatusResponse:
+    return GetStatusResponse(
         is_on=True,
         current_glucose_value=None,
         glucose_level="normal",

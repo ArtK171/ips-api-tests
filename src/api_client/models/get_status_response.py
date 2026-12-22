@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 
-class GetStatusResponce(BaseModel):
+class GetStatusResponse(BaseModel):
     is_on: bool | None
     current_glucose_value: float | None
     glucose_level: str | None
