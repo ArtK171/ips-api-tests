@@ -7,5 +7,5 @@ class Alert(BaseModel):
     action_message: str
     timestamp: str
 
-class GetStatusResponce(RootModel[list[Alert]]):
+class GetAlertsResponce(RootModel[list[Alert]]):
     pass
