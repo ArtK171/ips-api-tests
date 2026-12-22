@@ -1,3 +1,5 @@
+from ast import mod
+import stat
 from turtle import pu
 from urllib import response
 
@@ -16,6 +18,8 @@ from src.api_client.api_client import ApiClient
 from src.api_client.models.get_status_response import GetStatusResponse
 from src.data.expected import off_pump_status_response
 from src.api_client.models.get_alerts_responce import Alert, GetAlertsResponce
+from src.api_client.models.get_deliver_bolus_responce import GetDeliverBolusResponce
+from src.api_client.models.get_pump_reset_responce import GetPumpResetResponce
 
 
 def status_code_check(response: Response, code: int):
@@ -156,3 +160,43 @@ def test_delete_all_alerts(api_client, pump_id: str):
         status_code_check(response, 200)
         data = GetAlertsResponce.model_validate(response.json())
         assert data.root == [], f"Не все оповещения удалены"
+
+
+@allure.feature("Тестирование управления введением болюса")
+@allure.title("Введение при различном уровне глюкозы")
+@pytest.mark.parametrize("val", [randint(0,44)/10, 4.5, randint(46,99)/10, 10, randint(101,200)/10])
+def test_deliver_bolus(api_client, pump_id: str, val):
+    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    api_client.send_telemetry(pump_id, SendTelemetryRequest(
+        glucose_value=val,
+        glucose_unit="mmol/L",
+        timestamp=time
+    ))
+    response = api_client.deliver_bolus(pump_id)
+    data = GetDeliverBolusResponce.model_validate(response.json())
+
+    with allure.step("Проверка статус-кода и текста сообщения"):
+        status_code_check(response, 200)
+        assert data.message == "Болюс введен", f"Болюс не введён; message={data.message}"
+
+
+@allure.title("Разблокировка помпы при различном уровне глюкозы")
+@pytest.mark.parametrize("val", [randint(0,44)/10, 4.5, randint(46,99)/10, 10, randint(101,200)/10])
+def test_deliver_bolus(api_client, pump_id: str, val):
+    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    api_client.send_telemetry(pump_id, SendTelemetryRequest(
+        glucose_value=val,
+        glucose_unit="mmol/L",
+        timestamp=time
+    ))
+    response = api_client.pump_reset_block(pump_id)
+    data = GetPumpResetResponce.model_validate(response.json())
+
+    with allure.step("Проверка статус-кода и текста сообщения"):
+        if val <= 4.5:
+            status_code_check(response, 403)
+            assert data.message == "Блокировка помпы не может быть снята при текущем уровне глюкозы", f"message={data.message}"
+        else:
+            status_code_check(response, 200)
+            assert data.message == "Блокировка помпы снята", f"message={data.message}"
+        
