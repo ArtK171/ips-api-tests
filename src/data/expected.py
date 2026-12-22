@@ -1,4 +1,4 @@
-from api_client.models.get_status_responce import GetStatusResponce
+from src.api_client.models.get_status_responce import GetStatusResponce
 
 
 def off_pump_status_response() -> GetStatusResponce:

@@ -1,7 +1,7 @@
 import uuid
 import pytest
 
-from api_client.api_client import ApiClient
+from src.api_client.api_client import ApiClient
 
 
 @pytest.fixture

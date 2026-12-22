@@ -2,8 +2,8 @@ import allure
 import requests
 from requests import Response
 
-from models.send_telemetry_request import SendTelemetryRequest
-from models.send_pump_delete_alert_request import SendPumpDeleteAlertRequest
+from src.api_client.models.send_telemetry_request import SendTelemetryRequest
+from src.api_client.models.send_pump_delete_alert_request import SendPumpDeleteAlertRequest
 
 
 class ApiClient:
