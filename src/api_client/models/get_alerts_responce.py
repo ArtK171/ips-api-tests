@@ -1,11 +1,11 @@
 from pydantic import BaseModel, RootModel
 
 class Alert(BaseModel):
-    level: str
-    level_str: str
-    message: str
-    action_message: str
-    timestamp: str
+    level: str | None
+    level_str: str | None
+    message: str | None
+    action_message: str | None
+    timestamp: str | None
 
 class GetAlertsResponce(RootModel[list[Alert]]):
     pass

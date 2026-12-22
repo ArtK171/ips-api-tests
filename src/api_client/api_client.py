@@ -3,7 +3,7 @@ import requests
 from requests import Response
 
 from src.api_client.models.send_telemetry_request import SendTelemetryRequest
-from src.api_client.models.send_pump_delete_alert_request import SendPumpDeleteAlertRequest
+from src.api_client.models.get_alerts_responce import Alert
 
 
 class ApiClient:
@@ -19,7 +19,7 @@ class ApiClient:
         return requests.get(url = f"{self._BASE_URL}/{path}")
 
     @allure.step("Получение оповещений помпы {pump_id}")
-    def get_alert(self, pump_id: str) -> Response:
+    def get_alerts(self, pump_id: str) -> Response:
         path = f"api/v1/pumps/{pump_id}/alerts"
         return requests.get(url = f"{self._BASE_URL}/{path}")
 
@@ -42,7 +42,7 @@ class ApiClient:
         return requests.post(url = f"{self._BASE_URL}/{path}")
 
     @allure.step("Удаление оповещения помпы {pump_id}")
-    def delete_alert(self, pump_id: str, alert: SendPumpDeleteAlertRequest) -> Response:
+    def delete_alert(self, pump_id: str, alert: Alert) -> Response:
         path = f"api/v1/pumps/{pump_id}/alerts"
         return requests.delete(
             url = f"{self._BASE_URL}/{path}",
