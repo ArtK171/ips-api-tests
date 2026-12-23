@@ -1,0 +1,1 @@
+{"uuid": "36566c92-521d-4be2-bb6f-a4169a702493", "children": ["08a0166c-65f2-460e-974e-c3723462d1fd"], "befores": [{"name": "api_client", "status": "passed", "start": 1797981298803, "stop": 1797981298803}], "afters": [{"name": "api_client::<lambda>", "start": 1797981298850}], "start": 1797981298803, "stop": 1797981298851}
