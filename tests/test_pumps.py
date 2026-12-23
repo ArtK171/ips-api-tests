@@ -36,6 +36,9 @@ def unusual_pump_id(seed: int) -> str:
     else:
         return "".join([symbols[randint(28,33)] for _ in range(5)])
 
+def formatted_time() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+
 
 @allure.feature("Тестирование запроса статуса помпы")
 @allure.title("Проверка статус-кода и ответа на запрос")
@@ -49,23 +52,19 @@ def test_get_status(api_client, pump_id: str):
 
 
 @allure.title("Изменение статуса после отправки телеметрии")
-@pytest.mark.parametrize("valx10", [*range(0, 45, 15), *range(45, 100, 25), 100, 120])
-def test_after_telemetry(api_client, pump_id: str, valx10: int):
+@pytest.mark.parametrize("valx10, level",
+                         list(zip(range(0, 46, 15), ["low" for _ in range(4)])) +
+                         list(zip(range(46, 100, 25), ["normal" for _ in range(4)])) +
+                         [(100, "high")] + [(120, "high")])
+def test_after_telemetry(api_client, pump_id: str, valx10: int, level: str):
     val = float(valx10)/10
-    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    time = formatted_time()
     api_client.send_telemetry(pump_id, SendTelemetryRequest(
         glucose_value=val,
         glucose_unit="mmol/L",
         timestamp=time
     ))
-    if val <= 4.5:
-            level = "low"
-    elif val < 10:
-        level = "normal"
-    else:
-        level = "high"
     response = api_client.get_status(pump_id)
-    print(response)
     data = GetStatusResponse.model_validate(response.json())
     
     with allure.step("Проверка статус-кода и изменения данных"):
@@ -97,15 +96,13 @@ def test_get_alerts(api_client, pump_id: str):
 
 @allure.title("Проверка удаления существующего оповещения")
 def test_delete_existing_alert(api_client, pump_id: str):
-    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    time = formatted_time()
     api_client.send_telemetry(pump_id, SendTelemetryRequest(
         glucose_value=randint(0,44)/10,
         glucose_unit="mmol/L",
         timestamp=time
     ))
-    response = api_client.get_alerts(pump_id)
-    data = GetAlertsResponce.model_validate(response.json())
-    alert = data.root[randint(0, len(data.root) - 1)]
+    alert = api_client.get_existing_alert(pump_id)
     response = api_client.delete_alert(pump_id, alert)
     data = GetAlertsResponce.model_validate(response.json())
 
@@ -116,7 +113,7 @@ def test_delete_existing_alert(api_client, pump_id: str):
 
 @allure.title("Проверка удаления несуществующего оповещения")
 def test_delete_not_existing_alert(api_client, pump_id: str):
-    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    time = formatted_time()
     api_client.send_telemetry(pump_id, SendTelemetryRequest(
         glucose_value=randint(0,44)/10,
         glucose_unit="mmol/L",
@@ -125,7 +122,7 @@ def test_delete_not_existing_alert(api_client, pump_id: str):
     response = api_client.get_alerts(pump_id)
     old_data = GetAlertsResponce.model_validate(response.json())
     alert = old_data.root[0]
-    alert.timestamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    alert.timestamp = formatted_time()
     
     with allure.step("Проверка статус-кода ответа при удалении и совпадения списка оповещений после удаления"):
         status_code_check(api_client.delete_alert(pump_id, alert), 422)
@@ -166,7 +163,7 @@ def test_delete_all_alerts(api_client, pump_id: str):
 @allure.title("Введение при различном уровне глюкозы")
 @pytest.mark.parametrize("val", [randint(0,44)/10, 4.5, randint(46,99)/10, 10, randint(101,200)/10])
 def test_deliver_bolus(api_client, pump_id: str, val):
-    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+    time = formatted_time()
     api_client.send_telemetry(pump_id, SendTelemetryRequest(
         glucose_value=val,
         glucose_unit="mmol/L",
@@ -181,9 +178,15 @@ def test_deliver_bolus(api_client, pump_id: str, val):
 
 
 @allure.title("Разблокировка помпы при различном уровне глюкозы")
-@pytest.mark.parametrize("val", [randint(0,44)/10, 4.5, randint(46,99)/10, 10, randint(101,200)/10])
-def test_deliver_bolus(api_client, pump_id: str, val):
-    time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00","Z")
+@pytest.mark.parametrize("val, code, msg", [
+    (randint(0,44)/10,      403,    "Блокировка помпы не может быть снята при текущем уровне глюкозы"),
+    (4.5,                   403,    "Блокировка помпы не может быть снята при текущем уровне глюкозы"),
+    (randint(46,99)/10,     200,    "Блокировка помпы снята"),
+    (10,                    200,    "Блокировка помпы снята"),
+    (randint(101,200)/10,   200,    "Блокировка помпы снята")
+    ])
+def test_deliver_bolus(api_client, pump_id: str, val, code, msg):
+    time = formatted_time()
     api_client.send_telemetry(pump_id, SendTelemetryRequest(
         glucose_value=val,
         glucose_unit="mmol/L",
@@ -193,10 +196,5 @@ def test_deliver_bolus(api_client, pump_id: str, val):
     data = GetPumpResetResponce.model_validate(response.json())
 
     with allure.step("Проверка статус-кода и текста сообщения"):
-        if val <= 4.5:
-            status_code_check(response, 403)
-            assert data.message == "Блокировка помпы не может быть снята при текущем уровне глюкозы", f"message={data.message}"
-        else:
-            status_code_check(response, 200)
-            assert data.message == "Блокировка помпы снята", f"message={data.message}"
-        
+        status_code_check(response, code)
+        assert data.message == msg, f"message={data.message}"
