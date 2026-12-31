@@ -1,0 +1,1 @@
+{"total":25,"items":[{"uid":"879d129c2524621c883ea4091d19ba2c","name":"Тестирование запроса статуса помпы","statistic":{"failed":0,"broken":0,"skipped":0,"passed":1,"unknown":0,"total":1}},{"uid":"614b05fe5df9670ef228ddfaf7c15e25","name":"Тестирование оповещений","statistic":{"failed":0,"broken":0,"skipped":0,"passed":1,"unknown":0,"total":1}}]}
